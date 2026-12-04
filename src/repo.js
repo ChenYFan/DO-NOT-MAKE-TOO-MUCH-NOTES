@@ -112,28 +112,40 @@ export async function calRepoAnnotation(root, { force = false, cache: enabled = 
 export function checkRules(list, limits = defaults) {
   let totalLines = 0
   let commentLines = 0
+  let commentOnlyLines = 0
   let lowRatioFiles = 0
   let highRatioFiles = 0
   let overlongTotal = 0
+  let commentOnlyFiles = 0
   const languages = new Set()
   for (const file of list) {
     totalLines += file.totalLines
     commentLines += file.commentLines
+    if (isCommentOnly(file)) {
+      commentOnlyFiles++
+      commentOnlyLines += file.totalLines
+      continue
+    }
     if (file.commentRatio <= limits.lowRatio) lowRatioFiles++
     if (file.commentRatio > limits.fileRatio) highRatioFiles++
     overlongTotal += file.overlongComments.length
     for (const lang of file.commentLanguages) languages.add(lang)
   }
   const totalFiles = list.length
+  const checkedFiles = totalFiles - commentOnlyFiles
   const totalRatio = totalLines ? commentLines / totalLines : 0
+  const checkedLines = totalLines - commentOnlyLines
+  const checkedRatio = checkedLines ? (commentLines - commentOnlyLines) / checkedLines : 0
   return {
-    totalFiles, totalLines, commentLines, totalRatio, lowRatioFiles, highRatioFiles, overlongTotal,
+    totalFiles, checkedFiles, commentOnlyFiles, totalLines, commentLines, totalRatio, checkedRatio, lowRatioFiles, highRatioFiles, overlongTotal,
     commentLanguages: [...languages].sort(),
     rules: {
-      LOW_SHARE: !totalFiles || lowRatioFiles / totalFiles >= limits.lowShare,
+      LOW_SHARE: !checkedFiles || lowRatioFiles / checkedFiles >= limits.lowShare,
       FILE_RATIO: !highRatioFiles,
-      TOTAL_RATIO: totalRatio <= limits.totalRatio,
+      TOTAL_RATIO: checkedRatio <= limits.totalRatio,
       LANG_LEN: languages.size <= 1 && !overlongTotal,
     },
   }
 }
+
+export const isCommentOnly = ({ totalLines, commentLines }) => totalLines > 0 && totalLines === commentLines
