@@ -22,6 +22,7 @@ dnmtmn .
 dnmtmn ./project --format ai
 dnmtmn ./project --format json --all
 dnmtmn ./project --format human --lang zh
+dnmtmn --help --all  # Print README.md and SKILL.md in full
 ```
 
 ## Thresholds
@@ -48,4 +49,3 @@ npm ci
 npm run build
 node dist/bin/dnmtmn.min.js . --force
 ```
-

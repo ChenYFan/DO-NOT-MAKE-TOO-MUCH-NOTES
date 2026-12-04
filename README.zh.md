@@ -22,6 +22,7 @@ dnmtmn .
 dnmtmn ./project --format ai
 dnmtmn ./project --format json --all
 dnmtmn ./project --format human --lang zh
+dnmtmn --help --all  # 输出完整的 README.md 和 SKILL.md
 ```
 
 ## 阈值设置

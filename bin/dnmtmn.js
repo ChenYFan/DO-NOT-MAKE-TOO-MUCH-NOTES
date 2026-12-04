@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { loadConfig, saveConfig } from '../src/config.js'
 import { locales, translator } from '../src/i18n.js'
@@ -49,11 +50,18 @@ async function main() {
     return 2
   }
   if (options.invalid) return error('USAGE_ERR', { code: 'USAGE_ERR' }, options.format === 'json')
-  if (options.help) {
-    console.log(options.config ? t('CFG_HELP') : `${t('HELP')}\n\n${t('CFG_HELP')}`)
-    return 0
-  }
   try {
+    if (options.help) {
+      if (options.all) {
+        const readDoc = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+        const readme = readDoc('README.md')
+        const skill = readDoc('SKILL.md')
+        process.stdout.write(`${readme}${readme.endsWith('\n') ? '' : '\n'}\n${skill}`)
+      } else {
+        console.log(options.config ? t('CFG_HELP') : `${t('HELP')}\n\n${t('CFG_HELP')}\n\n${t('DOC_HELP')}`)
+      }
+      return 0
+    }
     if (options.config && options.scope) {
       const path = saveConfig(root, options.scope, options.changes)
       console.log(t('CFG_DONE', { path: JSON.stringify(path) }))

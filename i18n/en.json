@@ -2,6 +2,7 @@
   "CURRENT_LANG": "English",
   "HELP": "Usage: dnmtmn [directory] [options]\n\nAudit source comments in the given directory (default: current directory).\n\n  --format human|ai|json   Colored report, compact text, or compact JSON\n  --lang en|zh             Report language (default: en)\n  --force, -f              Rescan all files and refresh the cache\n  --no-cache               Bypass cache reads and writes\n  --all                    Show every actionable file and comment location\n  --color / --no-color     Enable or disable color in human mode\n  --help, -h               Show help\n\nDefault format: human on a terminal, ai otherwise. Exit codes: 0 pass, 1 rule failure, 2 usage or incomplete scan.",
   "USAGE_ERR": "Invalid arguments. Run dnmtmn --help.",
+  "DOC_HELP": "Full documentation: dnmtmn --help --all",
   "CFG_HELP": "Thresholds: dnmtmn config [directory] [--lang en|zh]\n  dnmtmn config [directory] --global|--project key=value ...\n  Keys: lowRatio, lowShare, fileRatio, totalRatio, hanzi, words\n  Ratios accept 0–1 or percentages; lengths accept whole numbers.",
   "CFG_DONE": "Saved thresholds to {path}.",
   "SCAN_ERR": "Could not scan {path} ({code}).",

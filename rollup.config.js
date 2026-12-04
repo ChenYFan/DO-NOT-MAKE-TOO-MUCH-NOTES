@@ -24,6 +24,7 @@ export default {
       cpSync(src, dest, { recursive: true })
       cpSync('i18n', 'dist/i18n', { recursive: true })
       cpSync('README.md', 'dist/README.md')
+      cpSync('SKILL.md', 'dist/SKILL.md')
       const { name, version, engines } = JSON.parse(readFileSync('package.json', 'utf8'))
       writeFileSync('dist/package.json', JSON.stringify({ name, version, engines, type: 'module' }, null, 2) + '\n')
       chmodSync('dist/bin/dnmtmn.min.js', 0o755)
