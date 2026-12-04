@@ -1,0 +1,41 @@
+{
+  "name": "do-not-make-too-much-notes",
+  "version": "1.0.0",
+  "description": "Check a repository for excessive comments and tell AI how to fix them.",
+  "type": "module",
+  "bin": {
+    "dnmtmn": "bin/dnmtmn.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "i18n",
+    "SKILL.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "rollup -c",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vscode/tree-sitter-wasm": "^0.3.1",
+    "@vue/compiler-dom": "^3.5.47"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "rollup": "^4.69.3",
+    "terser": "^5.46.1"
+  },
+  "keywords": [
+    "comments",
+    "annotation",
+    "lint",
+    "skill",
+    "ai"
+  ],
+  "license": "MIT"
+}
