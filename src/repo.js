@@ -112,6 +112,7 @@ export async function calRepoAnnotation(root, { force = false, cache: enabled = 
 export function checkRules(list, limits = defaults) {
   let totalLines = 0
   let commentLines = 0
+  let inlineCommentLines = 0
   let commentOnlyLines = 0
   let lowRatioFiles = 0
   let highRatioFiles = 0
@@ -121,6 +122,7 @@ export function checkRules(list, limits = defaults) {
   for (const file of list) {
     totalLines += file.totalLines
     commentLines += file.commentLines
+    inlineCommentLines += file.inlineCommentLines ?? 0
     if (isCommentOnly(file)) {
       commentOnlyFiles++
       commentOnlyLines += file.totalLines
@@ -134,10 +136,11 @@ export function checkRules(list, limits = defaults) {
   const totalFiles = list.length
   const checkedFiles = totalFiles - commentOnlyFiles
   const totalRatio = totalLines ? commentLines / totalLines : 0
+  const inlineRatio = totalLines ? inlineCommentLines / totalLines : 0
   const checkedLines = totalLines - commentOnlyLines
   const checkedRatio = checkedLines ? (commentLines - commentOnlyLines) / checkedLines : 0
   return {
-    totalFiles, checkedFiles, commentOnlyFiles, totalLines, commentLines, totalRatio, checkedRatio, lowRatioFiles, highRatioFiles, overlongTotal,
+    totalFiles, checkedFiles, commentOnlyFiles, totalLines, commentLines, inlineCommentLines, totalRatio, inlineRatio, checkedRatio, lowRatioFiles, highRatioFiles, overlongTotal,
     commentLanguages: [...languages].sort(),
     rules: {
       LOW_SHARE: !checkedFiles || lowRatioFiles / checkedFiles >= limits.lowShare,

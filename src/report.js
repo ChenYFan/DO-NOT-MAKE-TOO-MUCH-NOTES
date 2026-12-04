@@ -31,6 +31,8 @@ function details(scan, summary, limits, all) {
   return { groups, omitted: Math.max(0, candidates.length - cap(all, 15)) }
 }
 
+const langKeys = { en: 'LANG_EN', zh: 'LANG_ZH' }
+
 export function formatReport(scan, summary, limits, options, t) {
   const { all, color, format } = options
   const { groups, omitted } = details(scan, summary, limits, all)
@@ -38,9 +40,9 @@ export function formatReport(scan, summary, limits, options, t) {
   const errors = scan.errors.slice(0, cap(all, 15))
   const failed = Object.keys(summary.rules).filter((key) => !summary.rules[key])
   const status = errors.length || skipped ? 'PARTIAL' : failed.length ? 'FAIL' : summary.commentOnlyFiles ? 'WARN' : 'PASS'
-  const { totalFiles: files, totalLines: lines, commentLines: comments, lowRatioFiles: low } = summary
-  const stats = { files, lines, comments, cached: scan.hits, low }
-  const fix = [...(failed.length ? [t('FIX')] : []), ...(summary.commentLanguages.length > 1 ? [t('FIX_LANG')] : [])]
+  const { totalFiles: files, totalLines: lines, commentLines: comments, inlineCommentLines: inline = 0, lowRatioFiles: low } = summary
+  const stats = { files, lines, comments, inlineComments: inline, cached: scan.hits, low }
+  const fix = [...(failed.length ? [t('FIX_GENERAL')] : []), ...(summary.commentLanguages.length > 1 ? [t('FIX_LANG')] : [])]
   if (format === 'json') {
     return JSON.stringify({
       status, project: scan.project, stats, limits, rules: summary.rules,
@@ -54,50 +56,79 @@ export function formatReport(scan, summary, limits, options, t) {
 
   const human = format === 'human'
   const ratio = pct(summary.totalRatio)
-  const statusText = (key) => paint(color, key === 'PASS' ? 32 : key === 'FAIL' ? 31 : 33, t(key))
-  const out = [`${statusText(status)} · ${files ? t('SUMMARY', { ...stats, ratio, hits: scan.hits }) : t('EMPTY')}`]
+  const inlineRatio = pct(summary.inlineRatio ?? 0)
+  const sepList = t('SEP_LIST')
+  const sepClause = t('SEP_CLAUSE')
+  const colorCode = (key) => key === 'PASS' ? 32 : key === 'FAIL' ? 31 : 33
+  const statusText = (key) => paint(color, colorCode(key), t(`STATUS_${key}`))
+  const resultText = (key) => paint(color, colorCode(key), t(`RESULT_${key}`))
+  const formatLangs = (langs) => langs.length
+    ? langs.map((code) => Object.hasOwn(langKeys, code) ? t(langKeys[code]) : code).join(sepList)
+    : t('LANG_NONE')
+  const summaryFields = { ...stats, inline, ratio, inlineRatio, hits: scan.hits, status: resultText(status) }
+  const out = []
+  if (!files) {
+    out.push(t('RESULT_LINE', { status: resultText(status) }), t('EMPTY'))
+  } else if (human) {
+    out.push(
+      t('RESULT_LINE', { status: resultText(status) }),
+      t('SUMMARY_FILES', summaryFields),
+      t('SUMMARY_INLINE', summaryFields),
+      t('SUMMARY_COMMENT', summaryFields),
+      t('SUMMARY_CACHE', summaryFields),
+    )
+  } else {
+    out.push(t('SUMMARY_AI', summaryFields))
+  }
   if (summary.commentOnlyFiles) out.push(paint(color, 33, t('WARN_COMMENT_ONLY', { count: summary.commentOnlyFiles })))
   const project = [
-    ...Object.entries(scan.project.languages).sort().map(([lang, count]) => `${lang}:${count}`),
+    ...Object.entries(scan.project.languages).sort().map(([lang, count]) => human ? t('PROJECT_LANG', { lang, count }) : `${lang}:${count}`),
     ...scan.project.frameworks, ...scan.project.tools,
   ]
-  if (project.length) out.push(`${t('PROJECT')}: ${project.join(', ')}`)
+  if (project.length) out.push(t('PROJECT_LINE', { items: project.join(sepList) }))
   const ruleArgs = {
-    LOW_SHARE: { low, files: summary.checkedFiles, limit: pct(limits.lowRatio), share: pct(limits.lowShare) },
+    LOW_SHARE: {
+      low,
+      files: summary.checkedFiles,
+      minLow: Math.ceil(summary.checkedFiles * limits.lowShare),
+      limit: pct(limits.lowRatio),
+      share: pct(limits.lowShare),
+    },
     FILE_RATIO: { high: summary.highRatioFiles, limit: pct(limits.fileRatio) },
     TOTAL_RATIO: { ratio: pct(summary.checkedRatio), limit: pct(limits.totalRatio) },
-    LANG_LEN: { langs: summary.commentLanguages.join('/') || '—', blocks: summary.overlongTotal, ...limits },
+    LANG_LEN: { langs: formatLangs(summary.commentLanguages), blocks: summary.overlongTotal, ...limits },
   }
   if (summary.checkedFiles) {
     if (human) {
-      for (const [key, pass] of Object.entries(summary.rules)) out.push(`  ${statusText(pass ? 'PASS' : 'FAIL')}  ${t(key, ruleArgs[key])}`)
+      for (const [key, pass] of Object.entries(summary.rules)) out.push(`  ${statusText(pass ? 'PASS' : 'FAIL')}  ${t(`RULE_${key}`, ruleArgs[key])}`)
     } else if (failed.length) {
-      out.push(`${t('RULES')}: ${failed.map((key) => t(key, ruleArgs[key])).join('; ')}`)
+      out.push(t('RULES_LINE', { items: failed.map((key) => t(`RULE_${key}`, ruleArgs[key])).join(sepClause) }))
     }
   }
   if (Object.keys(groups).length) {
-    if (human) out.push(t('DETAILS'))
+    if (human) out.push(t('DETAILS_HEADER'))
     for (const [dir, rows] of Object.entries(groups)) {
-      out.push(paint(color, 36, dir === '.' ? t('ROOT') : `${safe(dir)}/`))
+      out.push(paint(color, 36, dir === '.' ? t('ROOT_DIR') : safe(dir)))
       for (const row of rows) {
         const extras = []
-        if (row.warn) extras.push(statusText('WARN'))
-        if (row.lang) extras.push(row.lang)
+        if (row.warn) extras.push(paint(color, 33, t('DETAIL_WARN_COMMENT_ONLY')))
+        if (row.lang) extras.push(t('DETAIL_LANG', { langs: formatLangs(row.lang.split('/')) }))
         if (row.long) {
-          const blocks = row.long.map(([start, end, han, words]) => {
-            const location = start === end ? start : `${start}-${end}`
-            return human ? `${location} (${han} ${t('HAN')}, ${words} ${t('WORDS')})` : `${location}(${han}/${words})`
-          })
-          extras.push(`${t('LONG')}: ${blocks.join(', ')}${row.more ? `; ${t('MORE', { count: row.more })}` : ''}`)
+          const blocks = row.long.map(([start, end, han, words]) => start === end
+            ? t(human ? 'BLOCK_SINGLE' : 'BLOCK_SINGLE_AI', { line: start, han, words })
+            : t(human ? 'BLOCK_RANGE' : 'BLOCK_RANGE_AI', { start, end, han, words }))
+          const list = blocks.join(sepList)
+          extras.push(row.more ? t('DETAIL_LONG_MORE', { blocks: list, count: row.more }) : t('DETAIL_LONG', { blocks: list }))
         }
-        if (row.skip) extras.push(paint(color, 33, `${t('SKIP')}: ${row.skip.map(safe).join(', ')}`))
-        out.push(`  ${safe(row.file)} ${pct(row.lines ? row.comments / row.lines : 0)} (${row.comments}/${row.lines})${extras.length ? ` · ${extras.join(' · ')}` : ''}`)
+        if (row.skip) extras.push(paint(color, 33, t('DETAIL_SKIP', { sections: row.skip.map(safe).join(sepList) })))
+        const rowFields = { file: safe(row.file), ratio: pct(row.lines ? row.comments / row.lines : 0), comments: row.comments, lines: row.lines }
+        out.push(`  ${extras.length ? t('FILE_ROW_WITH_EXTRAS', { ...rowFields, extras: extras.join(sepClause) }) : t('FILE_ROW', rowFields)}`)
       }
     }
-    if (omitted) out.push(t('OMITTED', { count: omitted }))
+    if (omitted) out.push(t('OMITTED_FILES', { count: omitted }))
   }
   for (const error of errors) out.push(t('SCAN_ERR', { path: safe(error.path), code: error.code }))
-  if (scan.errors.length > errors.length) out.push(t('OMITTED', { count: scan.errors.length - errors.length }))
+  if (scan.errors.length > errors.length) out.push(t('OMITTED_ERRORS', { count: scan.errors.length - errors.length }))
   out.push(...fix)
   return out.join('\n')
 }

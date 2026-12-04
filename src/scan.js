@@ -115,7 +115,7 @@ function measure(text, spans, limits) {
   if (!spans.length) {
     let totalLines = text.length && !text.endsWith('\n') ? 1 : 0
     for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) totalLines++
-    return { totalLines, commentLines: 0, overlongComments: [], commentLanguages: [] }
+    return { totalLines, commentLines: 0, inlineCommentLines: 0, overlongComments: [], commentLanguages: [] }
   }
   const starts = [0]
   for (const match of text.matchAll(/\n/g)) starts.push(match.index + 1)
@@ -127,9 +127,13 @@ function measure(text, spans, limits) {
   let hasCode = false
   let hasComment = false
   let commentLines = 0
+  let inlineCommentLines = 0
   let group
   const finishRow = () => {
-    if (hasComment && !hasCode) commentLines++
+    if (hasComment) {
+      if (hasCode) inlineCommentLines++
+      else commentLines++
+    }
     hasCode = hasComment = false
     cursor = starts[++row]
   }
@@ -177,7 +181,7 @@ function measure(text, spans, limits) {
     finishRow()
   }
   finishGroup()
-  return { totalLines: starts.length, commentLines, overlongComments: lengths, commentLanguages: [...languages] }
+  return { totalLines: starts.length, commentLines, inlineCommentLines, overlongComments: lengths, commentLanguages: [...languages] }
 }
 
 export async function calSingleAnnotation(file, grammar, limits) {

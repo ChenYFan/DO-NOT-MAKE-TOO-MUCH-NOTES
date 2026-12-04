@@ -1,6 +1,6 @@
 {
   "name": "do-not-make-too-much-notes",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Check a repository for excessive comments and tell AI how to fix them.",
   "type": "module",
   "bin": {
